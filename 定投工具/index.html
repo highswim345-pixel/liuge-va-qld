@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>刘哥VA定投助手QLD版</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.1.0/dist/lightweight-charts.standalone.production.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>刘哥VA定投助手QLD版</h1>
+            <p class="subtitle">基于价值平均法(VA)的智能定投工具</p>
+            <div class="header-info">
+                <div class="qld-price" id="qldPrice">
+                    <span class="label">QLD实时价格:</span>
+                    <span class="price" id="currentPrice">加载中...</span>
+                    <span class="change" id="priceChange"></span>
+                    <button id="updatePriceBtn" class="btn-update-price" title="手动设置价格（备用）">手动设置</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- 左侧：计划设置和投资建议 -->
+            <div class="left-panel">
+                <!-- 投资计划设置 -->
+                <section class="card plan-settings">
+                    <h2>投资计划设置</h2>
+                    <div class="form-group">
+                        <label for="monthlyTarget">每月目标投资额:</label>
+                        <div class="input-group">
+                            <span class="prefix">$</span>
+                            <input type="number" id="monthlyTarget" value="300" min="0" step="50">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="investmentDay">每月投资日:</label>
+                        <input type="number" id="investmentDay" value="1" min="1" max="28">
+                        <span class="hint">每月第几天投资</span>
+                    </div>
+                    <button id="savePlanBtn" class="btn btn-primary">保存计划</button>
+                </section>
+
+                <!-- VA策略建议 -->
+                <section class="card va-recommendation">
+                    <h2>下次投资建议</h2>
+                    <div id="recommendationContent" class="recommendation-content">
+                        <div class="recommendation-empty">
+                            请先设置投资计划并添加投资记录
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 当前持仓概况 -->
+                <section class="card portfolio-summary">
+                    <h2>当前持仓</h2>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <div class="stat-label">总投入</div>
+                            <div class="stat-value" id="totalInvested">$0.00</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">当前市值</div>
+                            <div class="stat-value" id="currentValue">$0.00</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">持仓份额</div>
+                            <div class="stat-value" id="totalShares">0</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">总收益</div>
+                            <div class="stat-value" id="totalProfit">$0.00</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">收益率</div>
+                            <div class="stat-value" id="profitRate">0.00%</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-label">投资次数</div>
+                            <div class="stat-value" id="investmentCount">0</div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 添加投资记录 -->
+                <section class="card add-investment">
+                    <h2>添加投资记录</h2>
+                    <div class="form-group">
+                        <label for="investDate">投资日期:</label>
+                        <input type="date" id="investDate">
+                    </div>
+                    <div class="form-group">
+                        <label for="investAmount">投资金额:</label>
+                        <div class="input-group">
+                            <span class="prefix">$</span>
+                            <input type="number" id="investAmount" step="0.01" min="0">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="investPrice">购买价格:</label>
+                        <div class="input-group">
+                            <span class="prefix">$</span>
+                            <input type="number" id="investPrice" step="0.01" min="0">
+                        </div>
+                        <button id="useCurrentPrice" class="btn-link">使用当前价格</button>
+                    </div>
+                    <button id="addInvestmentBtn" class="btn btn-success">添加记录</button>
+                </section>
+            </div>
+
+            <!-- 右侧：图表和历史记录 -->
+            <div class="right-panel">
+                <!-- K线图 -->
+                <section class="card chart-section">
+                    <div class="chart-header">
+                        <h2>QLD K线图</h2>
+                        <div class="chart-controls">
+                            <button class="btn-small" data-period="1D">1天</button>
+                            <button class="btn-small active" data-period="5D">5天</button>
+                            <button class="btn-small" data-period="1M">1月</button>
+                            <button class="btn-small" data-period="3M">3月</button>
+                            <button class="btn-small" data-period="6M">6月</button>
+                            <button class="btn-small" data-period="1Y">1年</button>
+                        </div>
+                    </div>
+                    <div id="candlestickChart"></div>
+                </section>
+
+                <!-- 投资历史图表 -->
+                <section class="card chart-section">
+                    <h2>投资历程</h2>
+                    <canvas id="historyChart"></canvas>
+                </section>
+
+                <!-- 投资记录列表 -->
+                <section class="card records-section">
+                    <div class="records-header">
+                        <h2>投资记录</h2>
+                        <div class="records-actions">
+                            <button id="exportBtn" class="btn-small">导出数据</button>
+                            <button id="clearBtn" class="btn-small btn-danger">清空记录</button>
+                        </div>
+                    </div>
+                    <div class="table-wrapper">
+                        <table id="recordsTable">
+                            <thead>
+                                <tr>
+                                    <th>日期</th>
+                                    <th>价格</th>
+                                    <th>投资金额</th>
+                                    <th>购买份额</th>
+                                    <th>累计份额</th>
+                                    <th>累计投入</th>
+                                    <th>当时市值</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recordsBody">
+                                <tr class="empty-row">
+                                    <td colspan="8">暂无投资记录</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- 确认对话框 -->
+    <div id="confirmDialog" class="modal hidden">
+        <div class="modal-content">
+            <h3>确认删除</h3>
+            <p id="confirmMessage"></p>
+            <div class="modal-actions">
+                <button id="confirmYes" class="btn btn-danger">确认</button>
+                <button id="confirmNo" class="btn">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 手动更新价格对话框 -->
+    <div id="updatePriceDialog" class="modal hidden">
+        <div class="modal-content">
+            <h3>手动设置QLD价格</h3>
+            <p style="color: #666; margin-bottom: 15px;">如果自动获取失败，可以手动输入当前QLD的真实价格</p>
+            <div class="form-group">
+                <label for="manualPrice">QLD当前价格:</label>
+                <div class="input-group">
+                    <span class="prefix">$</span>
+                    <input type="number" id="manualPrice" step="0.01" min="0" placeholder="例如: 65.50">
+                </div>
+                <span class="hint">可从券商APP或财经网站查看实时价格</span>
+            </div>
+            <div class="modal-actions">
+                <button id="confirmUpdatePrice" class="btn btn-primary">更新</button>
+                <button id="cancelUpdatePrice" class="btn">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="storage.js"></script>
+    <script src="qld-api.js"></script>
+    <script src="va-engine.js"></script>
+    <script src="chart-manager.js"></script>
+    <script src="main.js"></script>
+</body>
+</html>
